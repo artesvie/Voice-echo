@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Voice Echo — 1분 음성으로 정리되는 하루</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #F2EFEA;
+    --paper: #FAFAF7;
+    --ink: #1A1A1A;
+    --muted: #7A7A78;
+    --line: #E5E2DC;
+    --navy: #1B2545;
+    --coral: #E89684;
+    --sage: #A8B89A;
+    --beige: #DCC9A8;
+    --amber: #C9A24E;
+    --red: #D45A4C;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    overflow-x: hidden;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== Landing / Hero ===== */
+  .stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 40px 20px 60px;
+  }
+  .hero {
+    max-width: 720px;
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: var(--navy);
+    color: #fff;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-weight: 600;
+    margin-bottom: 18px;
+  }
+  .hero h1 {
+    font-size: clamp(28px, 5vw, 42px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    margin-bottom: 14px;
+    color: var(--navy);
+  }
+  .hero p {
+    color: var(--muted);
+    font-size: clamp(14px, 2vw, 17px);
+    line-height: 1.6;
+    max-width: 540px;
+    margin: 0 auto;
+  }
+  .hero .hint {
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+  }
+  .hint kbd {
+    background: #fff;
+    border: 1px solid var(--line);
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 11px;
+    margin: 0 2px;
+  }
+
+  /* ===== Device Frame ===== */
+  .device {
+    width: 390px;
+    max-width: calc(100vw - 40px);
+    height: 780px;
+    max-height: calc(100vh - 200px);
+    min-height: 640px;
+    background: var(--paper);
+    border-radius: 44px;
+    box-shadow:
+      0 0 0 12px #1a1a1a,
+      0 0 0 14px #2a2a2a,
+      0 30px 60px rgba(0,0,0,0.18),
+      0 10px 30px rgba(0,0,0,0.10);
+    position: relative;
+    overflow: hidden;
+  }
+  .device::before {
+    content: "";
+    position: absolute;
+    top: 14px; left: 50%;
+    transform: translateX(-50%);
+    width: 110px; height: 28px;
+    background: #1a1a1a;
+    border-radius: 16px;
+    z-index: 100;
+  }
+  .screen {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    position: relative;
+  }
+  .screen-status {
+    height: 50px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 0 28px 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .screen-status .right {
+    display: flex; gap: 6px; align-items: center;
+    font-size: 12px;
+  }
+  .panel {
+    position: absolute;
+    inset: 50px 0 0 0;
+    padding: 18px 22px 100px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    opacity: 0;
+    transform: translateX(30px);
+    transition: opacity 0.4s ease, transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+    pointer-events: none;
+  }
+  .panel.active {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
+  }
+  .panel.exit-left {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+
+  /* ===== Bottom Nav ===== */
+  .navbar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 80px;
+    background: rgba(250, 250, 247, 0.92);
+    backdrop-filter: blur(16px);
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding-bottom: 14px;
+    z-index: 10;
+  }
+  .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 6px 12px;
+    position: relative;
+  }
+  .nav-item .nav-icon {
+    font-size: 22px;
+    line-height: 1;
+  }
+  .nav-item.active {
+    color: var(--navy);
+    font-weight: 700;
+  }
+  .nav-item.active::after {
+    content: "";
+    position: absolute;
+    bottom: -4px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 18px;
+    height: 3px;
+    background: var(--navy);
+    border-radius: 2px;
+  }
+
+  /* ===== HOME SCREEN ===== */
+  .greeting {
+    margin-top: 8px;
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+  .greeting-sub {
+    color: var(--muted);
+    font-size: 15px;
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+  .mic-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-top: 48px;
+    gap: 16px;
+  }
+  .mic-btn {
+    width: 132px;
+    height: 132px;
+    border-radius: 50%;
+    background: var(--navy);
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 12px 36px rgba(27, 37, 69, 0.32);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    position: relative;
+  }
+  .mic-btn::before {
+    content: "";
+    position: absolute;
+    inset: -10px;
+    border-radius: 50%;
+    border: 2px solid var(--navy);
+    opacity: 0.18;
+  }
+  .mic-btn:hover { transform: translateY(-2px); box-shadow: 0 16px 44px rgba(27, 37, 69, 0.38); }
+  .mic-btn:active { transform: scale(0.97); }
+  .mic-btn svg { width: 52px; height: 52px; }
+  .mic-cta {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-top: 2px;
+  }
+  .mic-tip {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .past-section {
+    margin-top: 48px;
+  }
+  .past-section h3 {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .past-card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+  .past-card:hover { transform: translateY(-1px); border-color: var(--navy); }
+  .past-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .past-info { flex: 1; }
+  .past-date { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+  .past-keywords { font-size: 14px; color: var(--ink); font-weight: 500; }
+
+  /* ===== RECORDING SCREEN ===== */
+  .rec-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    padding-top: 30px;
+  }
+  .rec-wave {
+    width: 220px;
+    height: 220px;
+    position: relative;
+    margin-top: 30px;
+  }
+  .rec-wave .ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid var(--navy);
+    opacity: 0;
+    animation: pulse 2.4s ease-out infinite;
+  }
+  .rec-wave .ring:nth-child(2) { animation-delay: 0.8s; }
+  .rec-wave .ring:nth-child(3) { animation-delay: 1.6s; }
+  @keyframes pulse {
+    0% { transform: scale(0.4); opacity: 0.7; }
+    100% { transform: scale(1.2); opacity: 0; }
+  }
+  .rec-wave .bars {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .rec-wave .bar {
+    width: 5px;
+    background: var(--navy);
+    border-radius: 4px;
+    animation: barWave 1.4s ease-in-out infinite;
+  }
+  @keyframes barWave {
+    0%, 100% { height: 12px; }
+    50% { height: 60px; }
+  }
+  .rec-timer {
+    font-size: 38px;
+    font-weight: 300;
+    margin-top: 32px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    letter-spacing: 0.03em;
+  }
+  .rec-prompt {
+    margin-top: 14px;
+    font-size: 15px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .prompt-chips {
+    margin-top: 24px;
+    padding: 14px 16px;
+    background: #FFF7EF;
+    border-radius: 14px;
+    border: 1px solid #F0E6D6;
+    max-width: 320px;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .prompt-chips.show { opacity: 1; transform: translateY(0); }
+  .prompt-chips-title {
+    font-size: 11px;
+    color: var(--amber);
+    font-weight: 600;
+    margin-bottom: 10px;
+    letter-spacing: 0.5px;
+  }
+  .chip {
+    display: inline-block;
+    background: #fff;
+    border: 1px solid #F0E6D6;
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-size: 12px;
+    margin: 3px 3px 3px 0;
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .chip:hover { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+  .rec-controls {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    padding-bottom: 24px;
+  }
+  .rec-stop {
+    width: 74px;
+    height: 74px;
+    border-radius: 50%;
+    background: var(--red);
+    border: none;
+    color: #fff;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 8px 24px rgba(212, 90, 76, 0.4);
+    transition: transform 0.15s ease;
+  }
+  .rec-stop:hover { transform: scale(1.04); }
+  .rec-stop:active { transform: scale(0.94); }
+  .rec-stop .square { width: 22px; height: 22px; background: #fff; border-radius: 4px; }
+  .rec-secondary {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: #fff;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    cursor: pointer;
+    font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .rec-tap-hint {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+
+  /* ===== ANALYZING SCREEN ===== */
+  .ana-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 0 28px 80px;
+  }
+  .ana-orb {
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, var(--coral), var(--navy));
+    margin-bottom: 36px;
+    animation: orbPulse 3s ease-in-out infinite;
+    box-shadow: 0 0 60px rgba(232, 150, 132, 0.4);
+  }
+  @keyframes orbPulse {
+    0%, 100% { transform: scale(1); opacity: 0.9; }
+    50% { transform: scale(1.06); opacity: 1; }
+  }
+  .ana-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 26px;
+  }
+  .ana-title .dots::after {
+    content: "...";
+    animation: dots 1.5s steps(4) infinite;
+  }
+  @keyframes dots {
+    0% { content: ""; }
+    25% { content: "."; }
+    50% { content: ".."; }
+    75% { content: "..."; }
+  }
+  .stage-list {
+    width: 100%;
+    max-width: 280px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .stage-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: #fff;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    font-size: 14px;
+  }
+  .stage-row.done { color: var(--navy); }
+  .stage-row.pending { color: var(--muted); }
+  .stage-row.doing { color: var(--ink); font-weight: 600; }
+  .stage-row .check {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 13px;
+  }
+  .stage-row.done .check { background: var(--navy); color: #fff; }
+  .stage-row.pending .check { background: var(--line); color: var(--muted); }
+  .stage-row.doing .check { background: var(--coral); color: #fff; animation: spin 1.2s linear infinite; }
+  @keyframes spin { 100% { transform: rotate(360deg); } }
+  .ana-eta {
+    margin-top: 20px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .ana-safe {
+    margin-top: 28px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* ===== KEY SCREEN (오늘의 정리) ===== */
+  .key-header { margin-top: 4px; }
+  .key-date { font-size: 13px; color: var(--muted); }
+  .key-title {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--ink);
+    margin-top: 4px;
+    letter-spacing: -0.02em;
+  }
+  .key-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .key-section { margin-top: 24px; }
+  .key-section-head {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .keyword-card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .keyword-card:hover {
+    transform: translateY(-1px);
+    border-color: var(--navy);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+  }
+  .keyword-pill {
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .pill-coral { background: #F6D9D0; }
+  .pill-sage { background: #D6E1CB; }
+  .pill-beige { background: #EBDDC3; }
+  .keyword-text {
+    flex: 1;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+    padding-top: 4px;
+  }
+  .keyword-text .play {
+    color: var(--navy);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .emotion-arc {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .emotion-arc svg { width: 100%; height: 70px; }
+  .emotion-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    padding: 0 4px;
+  }
+
+  .action-card {
+    background: var(--navy);
+    color: #fff;
+    border-radius: 16px;
+    padding: 20px 18px;
+    margin-top: 14px;
+    position: relative;
+    box-shadow: 0 10px 24px rgba(27, 37, 69, 0.18);
+  }
+  .action-label {
+    font-size: 11px;
+    color: #B0B8D0;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .action-text {
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.45;
+    letter-spacing: -0.01em;
+  }
+  .action-meta {
+    margin-top: 12px;
+    font-size: 11px;
+    color: #B0B8D0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* ===== WORST FLOW RECOVERY ===== */
+  .recovery-banner {
+    background: #FFF6E6;
+    border: 1px solid #F0E1B8;
+    border-radius: 14px;
+    padding: 18px;
+    margin-top: 12px;
+  }
+  .recovery-banner .icon { font-size: 22px; margin-bottom: 8px; }
+  .recovery-banner h3 {
+    font-size: 17px;
+    font-weight: 700;
+    color: #6B5310;
+    margin-bottom: 6px;
+  }
+  .recovery-banner p {
+    font-size: 13px;
+    color: #6B5310;
+    line-height: 1.55;
+    margin-bottom: 14px;
+  }
+  .recovery-actions { display: flex; gap: 8px; }
+  .btn {
+    flex: 1;
+    padding: 11px 12px;
+    border-radius: 10px;
+    border: none;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+  }
+  .btn-primary { background: var(--navy); color: #fff; }
+  .btn-outline { background: #fff; color: var(--navy); border: 1px solid var(--navy); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn:hover:not(:disabled) { opacity: 0.88; }
+
+  .candidate-section { margin-top: 22px; }
+  .candidate-section h4 {
+    font-size: 13px;
+    color: var(--ink);
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .candidate-section p {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .candidate-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .candidate-chip {
+    padding: 11px 12px;
+    background: #fff;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.15s ease;
+    user-select: none;
+  }
+  .candidate-chip.selected {
+    border-color: var(--navy);
+    background: #F2F4FB;
+    color: var(--navy);
+    font-weight: 700;
+  }
+  .candidate-chip .num {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--line);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    margin-left: auto;
+  }
+  .candidate-chip.selected .num { background: var(--navy); color: #fff; }
+  .submit-bar {
+    margin-top: 18px;
+  }
+
+  /* ===== Hidden Utility ===== */
+  .hidden { display: none !important; }
+
+  /* ===== Footer Info ===== */
+  .footer-info {
+    margin-top: 36px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+    max-width: 480px;
+  }
+  .footer-info .row {
+    display: flex;
+    gap: 18px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .footer-info .row span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .footer-info .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--navy);
+    display: inline-block;
+  }
+
+  /* Replay button */
+  .replay-fab {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: #fff;
+    color: var(--navy);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 12px 20px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: transform 0.15s ease;
+  }
+  .replay-fab:hover { transform: translateY(-2px); }
+
+  @media (max-height: 760px) {
+    .device { height: calc(100vh - 180px); min-height: 580px; }
+  }
+  @media (max-width: 480px) {
+    .stage { padding: 24px 16px 60px; }
+    .device { box-shadow: 0 0 0 8px #1a1a1a, 0 0 0 10px #2a2a2a, 0 20px 40px rgba(0,0,0,0.18); }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+
+  <!-- ===== HERO ===== -->
+  <div class="hero">
+    <span class="badge">Voice Echo · Interactive Prototype</span>
+    <h1>1분 음성으로 정리되는 하루</h1>
+    <p>말하기만 하면 AI가 키워드 3개와 내일의 액션 1개로 하루를 정리해줍니다. 아래 프로토타입을 직접 만져보세요.</p>
+    <div class="hint">탭으로 직접 조작 · <kbd>R</kbd> 처음부터 다시</div>
+  </div>
+
+  <!-- ===== DEVICE FRAME ===== -->
+  <div class="device">
+    <div class="screen">
+
+      <!-- Status bar -->
+      <div class="screen-status">
+        <span id="statusTime">9:41</span>
+        <span class="right">●●●●● <span style="margin-left:6px;">🔋</span></span>
+      </div>
+
+      <!-- ============ HOME ============ -->
+      <div class="panel active" data-screen="home">
+        <div class="greeting">안녕하세요, 지수님</div>
+        <div class="greeting-sub">오늘 하루는 어땠어요?</div>
+
+        <div class="mic-area">
+          <button class="mic-btn" onclick="goToRecording()" aria-label="녹음 시작">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="23"/>
+              <line x1="8" y1="23" x2="16" y2="23"/>
+            </svg>
+          </button>
+          <div class="mic-cta">탭해서 1분 녹음 시작</div>
+          <div class="mic-tip">조용한 곳에서 편하게 말씀해주세요</div>
+        </div>
+
+        <div class="past-section">
+          <h3>지난 정리</h3>
+          <div class="past-card">
+            <span class="past-dot" style="background: var(--sage);"></span>
+            <div class="past-info">
+              <div class="past-date">11월 17일 월요일</div>
+              <div class="past-keywords">마감, 운동, 가족</div>
+            </div>
+          </div>
+          <div class="past-card">
+            <span class="past-dot" style="background: var(--coral);"></span>
+            <div class="past-info">
+              <div class="past-date">11월 16일 일요일</div>
+              <div class="past-keywords">회의, 점심, 산책</div>
+            </div>
+          </div>
+          <div class="past-card">
+            <span class="past-dot" style="background: var(--beige);"></span>
+            <div class="past-info">
+              <div class="past-date">11월 15일 토요일</div>
+              <div class="past-keywords">여행 계획, 쇼핑</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ RECORDING ============ -->
+      <div class="panel" data-screen="recording">
+        <div class="rec-wrap">
+          <div class="rec-wave">
+            <div class="ring"></div>
+            <div class="ring"></div>
+            <div class="ring"></div>
+            <div class="bars" id="recBars"></div>
+          </div>
+          <div class="rec-timer" id="recTimer">00:00</div>
+          <div class="rec-prompt">오늘 가장 마음에 남은 일은?</div>
+
+          <div class="prompt-chips" id="promptChips">
+            <div class="prompt-chips-title">혹시 막혔다면…</div>
+            <span class="chip">어떤 사람을 만났나요?</span>
+            <span class="chip">어떤 순간이 좋았나요?</span>
+            <span class="chip">어떤 게 힘들었나요?</span>
+          </div>
+
+          <div class="rec-controls">
+            <button class="rec-secondary" aria-label="일시정지">‖</button>
+            <button class="rec-stop" onclick="stopRecording()" aria-label="녹음 종료">
+              <div class="square"></div>
+            </button>
+            <button class="rec-secondary" aria-label="취소">✕</button>
+          </div>
+          <div class="rec-tap-hint">탭하면 완료</div>
+        </div>
+      </div>
+
+      <!-- ============ ANALYZING ============ -->
+      <div class="panel" data-screen="analyzing">
+        <div class="ana-wrap">
+          <div class="ana-orb"></div>
+          <div class="ana-title">정리하고 있어요<span class="dots"></span></div>
+          <div class="stage-list">
+            <div class="stage-row done" id="stage1">
+              <div class="check">✓</div>
+              <div>문장 나누기</div>
+            </div>
+            <div class="stage-row doing" id="stage2">
+              <div class="check">◐</div>
+              <div>감정 읽기</div>
+            </div>
+            <div class="stage-row pending" id="stage3">
+              <div class="check">◯</div>
+              <div>키워드 뽑기</div>
+            </div>
+          </div>
+          <div class="ana-eta" id="anaEta">약 8초 남음</div>
+          <div class="ana-safe">🔒 녹음이 안전하게 보관됩니다</div>
+        </div>
+      </div>
+
+      <!-- ============ KEY SCREEN (오늘의 정리) ============ -->
+      <div class="panel" data-screen="key">
+        <div class="key-header">
+          <div class="key-date">11월 18일 화요일</div>
+          <div class="key-title">오늘의 정리</div>
+          <div class="key-sub">1분 12초 녹음 · 방금</div>
+        </div>
+
+        <div class="key-section">
+          <div class="key-section-head">오늘의 키워드 3</div>
+          <div class="keyword-card" onclick="alert('🌙 \"오후 내내 마감 생각만 났어\" — 0:14~0:21 구간')">
+            <span class="keyword-pill pill-coral">🌙 마감 압박</span>
+            <div class="keyword-text">
+              "오후 내내 마감 생각만 났어"
+              <div class="play">▶︎ 원본 듣기 · 0:14</div>
+            </div>
+          </div>
+          <div class="keyword-card" onclick="alert('☕ \"점심 혼자 카페에서 쉬는 시간이 좋더라\" — 0:32~0:41 구간')">
+            <span class="keyword-pill pill-sage">☕ 혼자만의 시간</span>
+            <div class="keyword-text">
+              "점심에 혼자 카페가는 시간이 좋더라"
+              <div class="play">▶︎ 원본 듣기 · 0:32</div>
+            </div>
+          </div>
+          <div class="keyword-card" onclick="alert('💬 \"지수랑 톤이 안 맞아서 어색했어\" — 0:48~0:57 구간')">
+            <span class="keyword-pill pill-beige">💬 팀원과 갈등</span>
+            <div class="keyword-text">
+              "지수랑 톤이 안 맞아서 어색했어"
+              <div class="play">▶︎ 원본 듣기 · 0:48</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="key-section">
+          <div class="key-section-head">감정 흐름</div>
+          <div class="emotion-arc">
+            <svg viewBox="0 0 300 70" preserveAspectRatio="none">
+              <path d="M 20,52 Q 90,55 150,40 T 280,18" stroke="#1B2545" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+              <circle cx="20" cy="52" r="6" fill="#E89684"/>
+              <circle cx="150" cy="40" r="6" fill="#DCC9A8"/>
+              <circle cx="280" cy="18" r="6" fill="#A8B89A"/>
+              <text x="20" y="42" font-size="14" text-anchor="middle">😟</text>
+              <text x="150" y="30" font-size="14" text-anchor="middle">😐</text>
+              <text x="280" y="8" font-size="14" text-anchor="middle">🙂</text>
+            </svg>
+            <div class="emotion-labels">
+              <span>아침</span>
+              <span>점심</span>
+              <span>저녁</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="key-section">
+          <div class="key-section-head">내일 한 가지</div>
+          <div class="action-card">
+            <div class="action-label">Tomorrow Anchor</div>
+            <div class="action-text">지수에게 먼저 메시지 보내기</div>
+            <div class="action-meta">📌 내일 아침 9시에 다시 보여드릴게요</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ WORST FLOW (저신뢰도 복구) ============ -->
+      <div class="panel" data-screen="recovery">
+        <div class="key-header">
+          <div class="key-date">11월 18일 화요일</div>
+          <div class="key-title">오늘의 정리</div>
+        </div>
+
+        <div class="recovery-banner">
+          <div class="icon">⚠️</div>
+          <h3>조금 더 알려주실 수 있나요?</h3>
+          <p>녹음에서 핵심 주제를 자신 있게 잡지 못했어요. 1분만 더 말해주시거나, 직접 골라주세요.</p>
+          <div class="recovery-actions">
+            <button class="btn btn-outline" onclick="goToRecording()">다시 녹음</button>
+            <button class="btn btn-primary" onclick="document.getElementById('candidates').scrollIntoView({behavior:'smooth'})">직접 고르기</button>
+          </div>
+        </div>
+
+        <div class="candidate-section" id="candidates">
+          <h4>마음에 드는 키워드 3개를 골라주세요</h4>
+          <p>AI가 후보를 뽑아두었어요. 탭으로 선택할 수 있어요.</p>
+          <div class="candidate-grid" id="candGrid">
+            <div class="candidate-chip" data-value="피곤함" onclick="toggleCandidate(this)">🌙 피곤함 <span class="num">+</span></div>
+            <div class="candidate-chip" data-value="커피" onclick="toggleCandidate(this)">☕ 커피 <span class="num">+</span></div>
+            <div class="candidate-chip" data-value="회의" onclick="toggleCandidate(this)">💬 회의 <span class="num">+</span></div>
+            <div class="candidate-chip" data-value="메시지" onclick="toggleCandidate(this)">📱 메시지 <span class="num">+</span></div>
+            <div class="candidate-chip" data-value="산책" onclick="toggleCandidate(this)">🚶 산책 <span class="num">+</span></div>
+            <div class="candidate-chip" data-value="할일" onclick="toggleCandidate(this)">📝 할일 <span class="num">+</span></div>
+          </div>
+          <div class="submit-bar">
+            <button class="btn btn-primary" id="submitBtn" disabled onclick="submitCandidates()">선택 완료 (0/3)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== Bottom Nav ===== -->
+      <div class="navbar">
+        <div class="nav-item" id="navRec" onclick="goToScreen('home')">
+          <div class="nav-icon">🎙️</div>
+          <div>녹음</div>
+        </div>
+        <div class="nav-item active" id="navToday" onclick="goToScreen('key')">
+          <div class="nav-icon">📖</div>
+          <div>오늘</div>
+        </div>
+        <div class="nav-item" id="navArchive">
+          <div class="nav-icon">📊</div>
+          <div>아카이브</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Footer info -->
+  <div class="footer-info">
+    <div>5개 화면 · 키스크린 도달 · 최악 흐름 분기 — 모두 직접 만져볼 수 있어요</div>
+    <div class="row">
+      <span><span class="dot"></span> 홈 → 녹음 → 분석 → 키스크린</span>
+      <span><span class="dot"></span> 분기: 저신뢰도 → 복구 → 키스크린</span>
+    </div>
+  </div>
+</div>
+
+<button class="replay-fab" onclick="resetToHome()">↻ 처음부터</button>
+
+<script>
+  // ============ Screen Navigation ============
+  const screens = ['home', 'recording', 'analyzing', 'key', 'recovery'];
+
+  function goToScreen(name) {
+    document.querySelectorAll('.panel').forEach(p => {
+      p.classList.remove('active', 'exit-left');
+    });
+    const target = document.querySelector(`.panel[data-screen="${name}"]`);
+    if (target) target.classList.add('active');
+
+    // Nav highlight
+    document.getElementById('navToday').classList.toggle('active', name === 'key' || name === 'recovery');
+    document.getElementById('navRec').classList.toggle('active', name === 'home' || name === 'recording');
+
+    // Reset candidates when leaving recovery
+    if (name !== 'recovery') resetCandidates();
+  }
+
+  function resetToHome() {
+    stopRecordingTimer();
+    stopAnalyzeAnimation();
+    resetCandidates();
+    goToScreen('home');
+  }
+
+  // ============ Recording Screen ============
+  let recTimerInterval = null;
+  let recSeconds = 0;
+  let promptTimer = null;
+
+  function goToRecording() {
+    goToScreen('recording');
+    recSeconds = 0;
+    updateRecTimer();
+    renderBars();
+
+    // Start ticking
+    recTimerInterval = setInterval(() => {
+      recSeconds++;
+      updateRecTimer();
+    }, 1000);
+
+    // Show prompt chips after 5s of "silence"
+    document.getElementById('promptChips').classList.remove('show');
+    promptTimer = setTimeout(() => {
+      document.getElementById('promptChips').classList.add('show');
+    }, 5000);
+  }
+
+  function updateRecTimer() {
+    const mm = String(Math.floor(recSeconds / 60)).padStart(2, '0');
+    const ss = String(recSeconds % 60).padStart(2, '0');
+    document.getElementById('recTimer').textContent = `${mm}:${ss}`;
+  }
+
+  function stopRecordingTimer() {
+    if (recTimerInterval) clearInterval(recTimerInterval);
+    recTimerInterval = null;
+    if (promptTimer) clearTimeout(promptTimer);
+    promptTimer = null;
+  }
+
+  function stopRecording() {
+    stopRecordingTimer();
+    // Decide branch: if user recorded less than 8 seconds → worst flow
+    // Otherwise → happy path. Demo: random 25% chance of worst flow OR force based on time.
+    const triggerWorst = recSeconds < 8 || Math.random() < 0.18;
+    runAnalysis(triggerWorst);
+  }
+
+  // Sound bars (decorative)
+  function renderBars() {
+    const bars = document.getElementById('recBars');
+    bars.innerHTML = '';
+    const heights = [18, 28, 42, 56, 68, 56, 42, 28, 18, 28, 42, 56, 50, 36, 22];
+    heights.forEach((h, i) => {
+      const b = document.createElement('div');
+      b.className = 'bar';
+      b.style.animationDelay = `${i * 0.07}s`;
+      bars.appendChild(b);
+    });
+  }
+
+  // ============ Analyzing Screen ============
+  let analyzeTimers = [];
+
+  function runAnalysis(toWorstFlow) {
+    goToScreen('analyzing');
+    // Reset stage rows
+    setStage(1, 'done');
+    setStage(2, 'doing');
+    setStage(3, 'pending');
+    setEta(8);
+
+    analyzeTimers.push(setTimeout(() => {
+      setStage(2, 'done');
+      setStage(3, 'doing');
+      setEta(4);
+    }, 2400));
+
+    analyzeTimers.push(setTimeout(() => {
+      setStage(3, 'done');
+      setEta(0);
+    }, 5200));
+
+    analyzeTimers.push(setTimeout(() => {
+      if (toWorstFlow) {
+        goToScreen('recovery');
+      } else {
+        goToScreen('key');
+      }
+    }, 6000));
+  }
+
+  function setStage(n, status) {
+    const row = document.getElementById(`stage${n}`);
+    row.classList.remove('done', 'doing', 'pending');
+    row.classList.add(status);
+    const check = row.querySelector('.check');
+    check.textContent = status === 'done' ? '✓' : status === 'doing' ? '◐' : '◯';
+  }
+
+  function setEta(seconds) {
+    document.getElementById('anaEta').textContent = seconds > 0 ? `약 ${seconds}초 남음` : '거의 다 됐어요';
+  }
+
+  function stopAnalyzeAnimation() {
+    analyzeTimers.forEach(t => clearTimeout(t));
+    analyzeTimers = [];
+  }
+
+  // ============ Recovery / Candidate Selection ============
+  let selectedCandidates = [];
+
+  function toggleCandidate(el) {
+    const v = el.dataset.value;
+    const idx = selectedCandidates.indexOf(v);
+    if (idx >= 0) {
+      selectedCandidates.splice(idx, 1);
+      el.classList.remove('selected');
+    } else {
+      if (selectedCandidates.length >= 3) {
+        // Pop the first one
+        const removed = selectedCandidates.shift();
+        document.querySelector(`.candidate-chip[data-value="${removed}"]`).classList.remove('selected');
+      }
+      selectedCandidates.push(v);
+      el.classList.add('selected');
+    }
+    updateSubmitBtn();
+  }
+
+  function updateSubmitBtn() {
+    const btn = document.getElementById('submitBtn');
+    const n = selectedCandidates.length;
+    btn.textContent = `선택 완료 (${n}/3)`;
+    btn.disabled = n !== 3;
+  }
+
+  function submitCandidates() {
+    if (selectedCandidates.length !== 3) return;
+    // Brief celebratory feedback then go to key screen
+    alert(`✨ ${selectedCandidates.join(' · ')}\n오늘의 정리를 완성했어요!`);
+    goToScreen('key');
+  }
+
+  function resetCandidates() {
+    selectedCandidates = [];
+    document.querySelectorAll('.candidate-chip.selected').forEach(c => c.classList.remove('selected'));
+    const btn = document.getElementById('submitBtn');
+    if (btn) {
+      btn.textContent = '선택 완료 (0/3)';
+      btn.disabled = true;
+    }
+  }
+
+  // ============ Keyboard Shortcut ============
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'r' || e.key === 'R') resetToHome();
+  });
+
+  // Render initial bars
+  renderBars();
+</script>
+
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v833ccba57c9e4d2798f2e76cebdd09a11778172276447" integrity="sha512-57MDmcccJXYtNnH+ZiBwzC4jb2rvgVCEokYN+L/nLlmO8rfYT/gIpW2A569iJ/3b+0UEasghjuZH/ma3wIs/EQ==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
